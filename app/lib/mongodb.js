@@ -1,34 +1,62 @@
 import { MongoClient } from 'mongodb';
 
 const uri = process.env.MONGODB_URI;
-const dbName = process.env.MONGODB_DB || 'lsb_survey';
+const dbName =
+  process.env.MONGODB_DB ||
+  'LSBSurvey';
 
-let cached = global._mongo;
-if (!cached) cached = global._mongo = { client: null, promise: null };
+if (!uri) {
+  throw new Error(
+    'MONGODB_URI no configurado'
+  );
+}
+
+let client;
+let clientPromise;
+
+if (!global._mongo) {
+  client = new MongoClient(uri, {
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 10000,
+    connectTimeoutMS: 10000,
+  });
+
+  global._mongo = {
+    client,
+    promise: client.connect(),
+  };
+}
+
+client = global._mongo.client;
+clientPromise =
+  global._mongo.promise;
 
 export async function getDb() {
-  if (!uri) {
-    throw new Error('Falta MONGODB_URI. Añádelo en las variables de entorno de Vercel.');
+  try {
+
+    const connection =
+      await clientPromise;
+
+    return connection.db(
+      dbName
+    );
+
+  } catch (error) {
+
+    global._mongo = null;
+
+    throw error;
   }
-
-  if (cached.client) return cached.client.db(dbName);
-
-  if (!cached.promise) {
-    const client = new MongoClient(uri, {
-      maxPoolSize: 10,
-      serverSelectionTimeoutMS: 10000,
-    });
-    cached.promise = client.connect();
-  }
-
-  cached.client = await cached.promise;
-  return cached.client.db(dbName);
 }
 
 export async function responsesCollection() {
-  const db = await getDb();
-  const collection = db.collection(process.env.MONGODB_COLLECTION || 'survey_responses');
-  await collection.createIndex({ createdAt: -1 });
-  await collection.createIndex({ level: 1, createdAt: -1 });
-  return collection;
+
+  const db =
+    await getDb();
+
+  return db.collection(
+    process.env
+      .MONGODB_COLLECTION ||
+      'survey_responses'
+  );
 }
