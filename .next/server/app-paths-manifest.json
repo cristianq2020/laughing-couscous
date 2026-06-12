@@ -1,0 +1,7 @@
+{
+  "/api/admin/respuestas/route": "app/api/admin/respuestas/route.js",
+  "/api/admin/logout/route": "app/api/admin/logout/route.js",
+  "/page": "app/page.js",
+  "/formulario/page": "app/formulario/page.js",
+  "/admin/page": "app/admin/page.js"
+}
